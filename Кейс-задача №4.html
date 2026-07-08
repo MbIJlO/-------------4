@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Нового года не будет</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #abcdef;
+        }
+        .container {
+            background: white;
+            padding: 50px;
+            border-radius: 20px;
+            text-align: center;
+            width: 500px;
+        }
+        h1 {
+            font-size: 32px;
+            color: #000;
+            margin-bottom: 25px;
+        }
+        .input-group {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        input {
+            flex: 1;
+            min-width: 180px;
+            padding: 15px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 18px;
+            transition: border 0.2s;
+            outline: none;
+        }
+        button {
+            padding: 12px 30px;
+            background: #5a67d8;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.05s;
+        }
+
+        button:hover {
+            background: #434190;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+        .result-box {
+            background: #f7fafc;
+            border-radius: 14px;
+            padding: 15px 20px;
+            margin-top: 15px;
+            border-left: 6px solid #5a67d8;
+            text-align: left;
+            font-size: 18px;
+            color: #2d3748;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Расчёт дней до нового года</h1>
+        <div class="input-group">
+            <input type="text" id="dateInput" placeholder="дд.мм.гггг">
+            <button id="calcBtn">Рассчитать</button>
+        </div>
+        <div class="result-box" id="daysResult">
+            <span class="label"> Дней до Нового года:</span>
+        </div>
+        <div class="result-box" id="leapResult">
+            <span class="label">Год високосный?</span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const input = document.getElementById('dateInput');
+            const button = document.getElementById('calcBtn');
+            const daysDiv = document.getElementById('daysResult');
+            const leapDiv = document.getElementById('leapResult');
+            function parseDateFromInput(dateStr) {
+                const trimmed = dateStr.trim();
+                const parts = trimmed.split('.');
+                if (parts.length !== 3) {
+                    return null;
+                }
+                const day = parseInt(parts[0], 10);
+                const month = parseInt(parts[1], 10);
+                const year = parseInt(parts[2], 10);
+                if (isNaN(day) || isNaN(month) || isNaN(year)) {
+                    return null;
+                }
+
+
+                if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1 || year > 9999) {
+                    return null;
+                }
+                const dateObj = new Date(year, month - 1, day);
+                if (dateObj.getFullYear() !== year || dateObj.getMonth() !== month - 1 || dateObj.getDate() !== day) {
+                    return null;
+                }
+                return { day, month, year, dateObj };
+            }
+            function daysUntilNewYear(year, dateObj) {
+                const startUTC = Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+                const newYearUTC = Date.UTC(year, 11, 31);
+                const diffMs = newYearUTC - startUTC;
+                let days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+                if (days < 0) days = 0;
+                return days;
+            }
+            function isLeapYear(year) {
+                return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+            }
+            function handleCalculate() {
+                const inputValue = input.value;
+                const parsed = parseDateFromInput(inputValue);
+                if (!parsed) {
+                    daysDiv.innerHTML = `
+                        <span class="label"> Дней до Нового года:</span>
+                        <span style="color:#000; font-weight:500;"> Некорректная дата</span>
+                    `;
+                    leapDiv.innerHTML = `
+                        <span class="label"> Год високосный?</span>
+                        <span style="color:#000; font-weight:500;"> Некорректная дата</span>
+                    `;
+                    return;
+                }
+                const { day, month, year, dateObj } = parsed;
+                const days = daysUntilNewYear(year, dateObj);
+                const daysText = days === 1 ? '1 день' : 
+                                 (days >= 2 && days <= 4) ? `${days} дня` : 
+                                 `${days} дней`;
+                const leap = isLeapYear(year);
+                const leapText = leap ? ' Високосный' : ' Не високосный';
+                daysDiv.innerHTML = `
+                    <span class="label"> Дней до Нового года:</span>
+                    <span style="font-weight:600; color:#000;">${days} (${daysText})</span>
+                    <span style="display:block; font-size:14px; color:#333; margin-top:20px;">
+                        от ${day.toString().padStart(2,'0')}.${month.toString().padStart(2,'0')}.${year} до 31.12.${year}
+                    </span>
+                `;
+
+                leapDiv.innerHTML = `
+                    <span class="label"> Год високосный: </span>
+                    <span style="font-weight:600; ${leap ? 'color:#000;' : 'color:#000;'}">${leapText}</span>
+                    <span style="display:block; font-size:14px; color:#333; margin-top:20px;">
+                        (год ${year})
+                    </span>
+                `;
+            }
+
+            button.addEventListener('click', handleCalculate);
+        })();
+    </script>
+</body>
+</html>
